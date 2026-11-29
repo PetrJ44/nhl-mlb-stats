@@ -25,18 +25,18 @@ function renderNhl(){
  for(const [id,p] of all){
    if(team!=='all'&&latest.get(id)!==team)continue;
    if(filter!=='all'&&!eligible.has(latest.get(id)))continue;
-   const h=p.history, periods=[h.slice(0,15),h.filter(g=>g.season===current),h.filter(g=>g.season===data.seasons[0])];
-   let weighted=0,total=0;const row=[(data.names?.[id]||p.name)+(team==='all'?' · '+latest.get(id):''),periods[1].length];
+   const h=p.history, periods=[h.slice(0,10),h.slice(0,20),h.slice(0,30)];
+   let weighted=0,total=0;const row=[(data.names?.[id]||p.name)+(team==='all'?' · '+latest.get(id):''),h.filter(g=>g.season===current).length];
    periods.forEach((a,i)=>{const f=a.length?a.filter(g=>g.hit).length/a.length:null;row.push(a.length,f===null?null:100*f,f?1/f:null);if(f!==null){weighted+=f*weights[i];total+=weights[i]}});
-   const fair=weighted?total/weighted:null;row.push(fair,fair===null?null:fair*1.10);rows.push(row);
+   const fair=weighted?total/weighted:null;const target=fair===null?null:fair*1.10;const qualifies=target!==null&&[4,7,10].every(i=>row[i]!==null&&Math.round(target*100)>Math.round(row[i]*100));row.push(fair,qualifies?target:null);rows.push(row);
  }
  $('status').textContent=(team==='all'?'Všechny týmy':data.teams[team])+' · '+rows.length+' hráčů'+(filter==='all'?'':!Array.isArray(data.schedule)?' · Rozpis zatím není dostupný':' · Program NHL '+date+' · '+eligible.size+' týmů');
  $('updated').textContent='Aktualizace: '+new Date(data.updated).toLocaleString('cs-CZ');
- $('metrics').replaceChildren();$('distribution').textContent='Váhy: 15 zápasů 30 % · tato sezona 40 % · minulá sezona 30 %. Hledaný kurz = vážený kurz + 10 %. Chybějící období se vynechávají a váhy se přepočítají.';
+ $('metrics').replaceChildren();$('distribution').textContent='Váhy: 10 zápasů 30 % · 20 zápasů 40 % · 30 zápasů 30 %. Hledaný kurz = vážený kurz + 10 %, pouze pokud je vyšší než všechny tři dílčí kurzy. Chybějící období se vynechávají a váhy se přepočítají.';
  const el=$('table');el.replaceChildren();const head=el.createTHead(), top=head.insertRow(), sub=head.insertRow();
  function th(tr,label,col,span=1,rowspan=1){const c=document.createElement('th');c.textContent=label;c.colSpan=span;c.rowSpan=rowspan;if(col!==null){c.tabIndex=0;c.onclick=()=>{desc=sort===col?!desc:col!==0;sort=col;render()};c.onkeydown=e=>{if(e.key==='Enter')c.click()};if(sort===col)c.textContent+=desc?' ↓':' ↑';}tr.append(c);return c}
  th(top,'Hráč',0,1,2).className='sticky-name';th(top,'GP letos',1,1,2).className='sticky-gp';
- ['Posledních 15','Tato sezona','Minulá sezona'].forEach((label,i)=>{th(top,label,null,3);['GP',mode==='goals'?'G %':'P %','Kurz'].forEach((s,j)=>th(sub,s,2+i*3+j))});
+ ['Posledních 10','Posledních 20','Posledních 30'].forEach((label,i)=>{th(top,label,null,3);['GP',mode==='goals'?'G %':'P %','Kurz'].forEach((s,j)=>th(sub,s,2+i*3+j))});
  th(top,'Váž. kurz',11,1,2);th(top,'Hledaný kurz',12,1,2);
  rows.sort((a,b)=>{const x=a[sort],y=b[sort];if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'cs'))*(desc?-1:1)});
  const body=el.createTBody();for(const row of rows){const tr=body.insertRow();row.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v===null?'—':i<=1?v:i>=11||i%3===1?fmt(v):i%3===0?fmt(v)+' %':v;if(i===0)td.className='sticky-name';if(i===1)td.className='sticky-gp';if(i>=11)td.className='weighted'})}
