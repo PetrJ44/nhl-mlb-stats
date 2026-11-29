@@ -19,7 +19,7 @@ function renderNhl(){
  for(const g of games)for(const [id,name,club,goals,points] of g.players){
    if(!latest.has(id))latest.set(id,club);
    if(!all.has(id))all.set(id,{name,history:[]});
-   all.get(id).history.push({season:g.season,hit:(mode==='goals'?goals:points)>0});
+   all.get(id).history.push({season:g.season,hit:mode==='goals'?goals>0:mode==='points2'?points>=2:points>0});
  }
  const rows=[];
  for(const [id,p] of all){
@@ -36,7 +36,7 @@ function renderNhl(){
  const el=$('table');el.replaceChildren();const head=el.createTHead(), top=head.insertRow(), sub=head.insertRow();
  function th(tr,label,col,span=1,rowspan=1){const c=document.createElement('th');c.textContent=label;c.colSpan=span;c.rowSpan=rowspan;if(col!==null){c.tabIndex=0;c.onclick=()=>{desc=sort===col?!desc:col!==0;sort=col;render()};c.onkeydown=e=>{if(e.key==='Enter')c.click()};if(sort===col)c.textContent+=desc?' ↓':' ↑';}tr.append(c);return c}
  th(top,'Hráč',0,1,2).className='sticky-name';th(top,'GP letos',1,1,2).className='sticky-gp';
- ['Posledních 10','Posledních 20','Posledních 30'].forEach((label,i)=>{th(top,label,null,3);['GP',mode==='goals'?'G %':'P %','Kurz'].forEach((s,j)=>th(sub,s,2+i*3+j))});
+ ['Posledních 10','Posledních 20','Posledních 30'].forEach((label,i)=>{th(top,label,null,3);['GP',mode==='goals'?'G %':mode==='points2'?'2+ P %':'P %','Kurz'].forEach((s,j)=>th(sub,s,2+i*3+j))});
  th(top,'Váž. kurz',11,1,2);th(top,'Hledaný kurz',12,1,2);
  rows.sort((a,b)=>{const x=a[sort],y=b[sort];if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'cs'))*(desc?-1:1)});
  const body=el.createTBody();for(const row of rows){const tr=body.insertRow();row.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v===null?'—':i<=1?v:i>=11||i%3===1?fmt(v):i%3===0?fmt(v)+' %':v;if(i===0)td.className='sticky-name';if(i===1)td.className='sticky-gp';if(i>=11)td.className='weighted'})}
