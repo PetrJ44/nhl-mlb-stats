@@ -29,12 +29,12 @@ function renderNhl(){
    const hits=periods.map(a=>a.filter(g=>g.hit).length);
    const fair=periods[2].length===25&&hits[2]>0?25/hits[2]:null;
    const target=fair===null?null:fair*1.10;
-   const qualifies=target!==null&&hits[0]>=2&&hits[1]>=3&&hits[2]>=5&&target>=2.01;
+   const qualifies=target!==null&&hits[0]>=2&&hits[1]>=3&&hits[2]>=5;
    rows.push([(data.names?.[id]||p.name)+(team==='all'?' · '+latest.get(id):''),h.filter(g=>g.season===current).length,periods[0].length,hits[0],periods[1].length,hits[1],periods[2].length,hits[2],periods[2].length?100*hits[2]/periods[2].length:null,fair,qualifies?target:null]);
  }
  $('status').textContent=(team==='all'?'Všechny týmy':data.teams[team])+' · '+rows.length+' hráčů'+(filter==='all'?'':!Array.isArray(data.schedule)?' · Rozpis zatím není dostupný':' · Program NHL '+date+' · '+eligible.size+' týmů');
  $('updated').textContent='Aktualizace: '+new Date(data.updated).toLocaleString('cs-CZ');
- $('metrics').replaceChildren();$('distribution').textContent='Posledních 25 zápasů: kurz = 25 / počet úspěšných zápasů. Hledaný kurz = kurz × 1,10; minimálně 2/5, 3/10, 5/25, plných 25 GP a hledaný kurz alespoň 2,01.';
+ $('metrics').replaceChildren();$('distribution').textContent='Posledních 25 zápasů: kurz = 25 / počet úspěšných zápasů. Hledaný kurz = kurz × 1,10; minimálně 2/5, 3/10, 5/25, plných 25 GP.';
  const el=$('table');el.replaceChildren();const head=el.createTHead(), top=head.insertRow(), sub=head.insertRow();
  function th(tr,label,col,span=1,rowspan=1){const c=document.createElement('th');c.textContent=label;c.colSpan=span;c.rowSpan=rowspan;if(col!==null){c.tabIndex=0;c.onclick=()=>{desc=sort===col?!desc:col!==0;sort=col;render()};c.onkeydown=e=>{if(e.key==='Enter')c.click()};if(sort===col)c.textContent+=desc?' ↓':' ↑';}tr.append(c);return c}
  th(top,'Hráč',0,1,2).className='sticky-name';th(top,'GP letos',1,1,2).className='sticky-gp';
