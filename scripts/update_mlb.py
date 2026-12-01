@@ -8,7 +8,7 @@ SEASONS = [2025, 2026]
 
 OUTPUT = (
     Path(__file__).resolve().parents[1]
-    / "data" / "mlb.json"
+    / "data" / "mlb_first_inning.json"
 )
 
 
