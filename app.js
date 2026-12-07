@@ -46,3 +46,133 @@ function renderNhl(){
 }
 $('schedule-mode')?.addEventListener('change',render);
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));render()});
+// Experimentalni model v1.0
+const recommendationVersion = '1.0';
+
+function defenseRanks(date, current) {
+  const clubs = Object.keys(data.teams);
+  const stats = Object.fromEntries(
+    clubs.map(t => [t, []])
+  );
+
+  const games = data.games
+    .filter(g => g.date < date && g.season === current)
+    .sort((a,b) => b.date.localeCompare(a.date) || b.id-a.id);
+
+  for (const g of games) {
+    if (!stats[g.home] || !stats[g.away]) continue;
+    if (!Array.isArray(g.players) || !g.players.length) continue;
+
+    let homeGoals = 0, awayGoals = 0;
+    for (const p of g.players) {
+      if (p[2] === g.home) homeGoals += Number(p[3]) || 0;
+      if (p[2] === g.away) awayGoals += Number(p[3]) || 0;
+    }
+
+    stats[g.home].push(awayGoals);
+    stats[g.away].push(homeGoals);
+  }
+
+  if (clubs.length !== 32 ||
+      clubs.some(t => stats[t].length < 10)) return null;
+
+  function rank(limit) {
+    return Object.fromEntries(
+      clubs.map(t => {
+        const a = stats[t].slice(0,limit);
+        return [t,a.reduce((s,n)=>s+n,0)/a.length];
+      })
+      .sort((a,b)=>a[1]-b[1] || a[0].localeCompare(b[0]))
+      .map(([t],i)=>[t,i+1])
+    );
+  }
+
+  return {season:rank(Infinity),l10:rank(10)};
+}
+
+const scheduleSelect = $('schedule-mode');
+
+scheduleSelect.add(
+  new Option('Dnes doporučení střelci','recommended')
+);
+
+const originalRenderNhl = renderNhl;
+
+renderNhl = function() {
+  const selected = scheduleSelect.value;
+
+  if (selected === 'recommended' && mode !== 'goals') {
+    mode = 'goals';
+    document.querySelectorAll('[data-mode]').forEach(b =>
+      b.classList.toggle('active',b.dataset.mode === 'goals')
+    );
+  }
+
+  originalRenderNhl();
+
+  if (mode !== 'goals') return;
+
+  const parts = new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/New_York',
+    year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(new Date());
+
+  const date = ['year','month','day']
+    .map(k=>parts.find(p=>p.type===k).value).join('-');
+
+  const ranks = defenseRanks(date,data.seasons[1]);
+  const opponentsToday = new Map();
+
+  for (const g of data.schedule || []) {
+    if (g.date !== date) continue;
+    opponentsToday.set(g.home,g.away);
+    opponentsToday.set(g.away,g.home);
+  }
+
+  const team = $('team').value;
+  const rows = [...$('table').tBodies[0].rows];
+  let count = 0;
+
+  for (const row of rows) {
+    const c = row.cells;
+    const club = team === 'all'
+      ? c[0].textContent.split(' · ').pop()
+      : team;
+
+    const opp = opponentsToday.get(club);
+    const seasonRank = ranks?.season[opp];
+    const l10Rank = ranks?.l10[opp];
+
+    const recommended =
+      Number(c[3].textContent) >= 2 &&
+      Number(c[5].textContent) >= 3 &&
+      Number(c[6].textContent) === 25 &&
+      Number(c[7].textContent) >= 5 &&
+      seasonRank >= 25 &&
+      l10Rank >= 17;
+
+    if (recommended) {
+      count++;
+      c[0].textContent += ' ★';
+      c[0].title = 'Model v1.0 | ' + opp +
+        ' | Sezona: ' + seasonRank +
+        ' | L10: ' + l10Rank;
+      c[0].style.color = '#16a34a';
+      c[0].style.fontWeight = 'bold';
+    } else if (selected === 'recommended') {
+      row.remove();
+    }
+  }
+
+  if (selected === 'recommended') {
+    $('status').textContent = ranks
+      ? 'Experimentální model v1.0 · ' +
+        count + ' doporučených střelců'
+      : 'Nedostatek dat pro hodnocení obran';
+  }
+
+  $('distribution').textContent +=
+    ' | ★ Experimentální model v1.0: ' +
+    'obrana soupeře 25.–32. v sezoně ' +
+    'a 17.–32. za posledních 10 zápasů.';
+};
