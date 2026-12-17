@@ -46,48 +46,25 @@ function renderNhl(){
 }
 $('schedule-mode')?.addEventListener('change',render);
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));render()});
-// Experimentalni model v1.0
-const recommendationVersion = '1.0';
+// Experimentalni model v2.0
+const recommendationVersion = '2.0';
 
-function defenseRanks(date, current) {
-  const clubs = Object.keys(data.teams);
-  const stats = Object.fromEntries(
-    clubs.map(t => [t, []])
-  );
-
-  const games = data.games
-    .filter(g => g.date < date && g.season === current)
+function defenseAverages(date, current) {
+  const stats = Object.fromEntries(Object.keys(data.teams).map(t => [t, []]));
+  const games = data.games.filter(g => g.date < date && g.season === current)
     .sort((a,b) => b.date.localeCompare(a.date) || b.id-a.id);
-
   for (const g of games) {
-    if (!stats[g.home] || !stats[g.away]) continue;
-    if (!Array.isArray(g.players) || !g.players.length) continue;
-
+    if (!stats[g.home] || !stats[g.away] || !Array.isArray(g.players) || !g.players.length) continue;
     let homeGoals = 0, awayGoals = 0;
     for (const p of g.players) {
       if (p[2] === g.home) homeGoals += Number(p[3]) || 0;
       if (p[2] === g.away) awayGoals += Number(p[3]) || 0;
     }
-
     stats[g.home].push(awayGoals);
     stats[g.away].push(homeGoals);
   }
-
-  if (clubs.length !== 32 ||
-      clubs.some(t => stats[t].length < 10)) return null;
-
-  function rank(limit) {
-    return Object.fromEntries(
-      clubs.map(t => {
-        const a = stats[t].slice(0,limit);
-        return [t,a.reduce((s,n)=>s+n,0)/a.length];
-      })
-      .sort((a,b)=>a[1]-b[1] || a[0].localeCompare(b[0]))
-      .map(([t],i)=>[t,i+1])
-    );
-  }
-
-  return {season:rank(Infinity),l10:rank(10)};
+  return Object.fromEntries(Object.entries(stats).filter(([,a]) => a.length >= 10)
+    .map(([t,a]) => [t,a.slice(0,10).reduce((s,n)=>s+n,0)/10]));
 }
 
 const scheduleSelect = $('schedule-mode');
@@ -120,7 +97,7 @@ renderNhl = function() {
   const date = ['year','month','day']
     .map(k=>parts.find(p=>p.type===k).value).join('-');
 
-  const ranks = defenseRanks(date,data.seasons[1]);
+  const averages = defenseAverages(date,data.seasons[1]);
   const opponentsToday = new Map();
 
   for (const g of data.schedule || []) {
@@ -140,23 +117,20 @@ renderNhl = function() {
       : team;
 
     const opp = opponentsToday.get(club);
-    const seasonRank = ranks?.season[opp];
-    const l10Rank = ranks?.l10[opp];
+    const l10Average = averages[opp];
 
     const recommended =
-      Number(c[3].textContent) >= 2 &&
-      Number(c[5].textContent) >= 3 &&
+      Number(c[3].textContent) >= 3 &&
+      Number(c[5].textContent) >= 4 &&
       Number(c[6].textContent) === 25 &&
-      Number(c[7].textContent) >= 5 &&
-      seasonRank >= 25 &&
-      l10Rank >= 17;
+      Number(c[7].textContent) >= 9 &&
+      Number.isFinite(l10Average) && l10Average > 3;
 
     if (recommended) {
       count++;
       c[0].textContent += ' ★';
-      c[0].title = 'Model v1.0 | ' + opp +
-        ' | Sezona: ' + seasonRank +
-        ' | L10: ' + l10Rank;
+      c[0].title = 'Model v2.0 | ' + opp +
+        ' | Inkasované góly L10: ' + fmt(l10Average);
       c[0].style.color = '#16a34a';
       c[0].style.fontWeight = 'bold';
     } else if (selected === 'recommended') {
@@ -165,14 +139,13 @@ renderNhl = function() {
   }
 
   if (selected === 'recommended') {
-    $('status').textContent = ranks
-      ? 'Experimentální model v1.0 · ' +
+    $('status').textContent = Object.keys(averages).length
+      ? 'Experimentální model v2.0 · ' +
         count + ' doporučených střelců'
       : 'Nedostatek dat pro hodnocení obran';
   }
 
   $('distribution').textContent +=
-    ' | ★ Experimentální model v1.0: ' +
-    'obrana soupeře 25.–32. v sezoně ' +
-    'a 17.–32. za posledních 10 zápasů.';
+    ' | ★ Experimentální model v2.0: ' +
+    'min. 3/5, 4/10, 9/25; soupeř inkasuje více než 3 góly na zápas za posledních 10 utkání.';
 };
