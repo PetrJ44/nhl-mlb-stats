@@ -120,10 +120,10 @@ renderNhl = function() {
     const l10Average = averages[opp];
 
     const recommended =
-      Number(c[3].textContent) >= 3 &&
+      Number(c[3].textContent) >= 2 &&
       Number(c[5].textContent) >= 4 &&
       Number(c[6].textContent) === 25 &&
-      Number(c[7].textContent) >= 9 &&
+      Number(c[7].textContent) >= 8 &&
       Number.isFinite(l10Average) && l10Average > 3;
 
     if (recommended) {
@@ -147,5 +147,5 @@ renderNhl = function() {
 
   $('distribution').textContent +=
     ' | ★ Experimentální model v2.0: ' +
-    'min. 3/5, 4/10, 9/25; soupeř inkasuje více než 3 góly na zápas za posledních 10 utkání.';
+    'min. 2/5, 4/10, 8/25; soupeř inkasuje více než 3 góly na zápas za posledních 10 utkání.';
 };
