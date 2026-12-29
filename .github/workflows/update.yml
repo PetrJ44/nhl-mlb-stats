@@ -5,7 +5,8 @@ on:
     paths-ignore:
       - 'data/**'
   schedule:
-    - cron: '15 8 * * *'
+    - cron: '0 9 * * *'
+      timezone: 'Europe/Prague'
 permissions:
   contents: write
   pages: write
