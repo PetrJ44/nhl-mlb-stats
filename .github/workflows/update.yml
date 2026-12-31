@@ -1,4 +1,4 @@
-# Manual refresh requested 2026-12-30; schedule unchanged.
+# Manual refresh requested 2026-12-31; schedule unchanged.
 name: Aktualizace statistik
 on:
   workflow_dispatch:
